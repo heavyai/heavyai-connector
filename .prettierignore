@@ -1,3 +1,6 @@
+# Generated bundles are formatted by the build.
 dist/
+
+# TODO: Format these legacy files and remove these temporary exceptions.
 src/heavy-con-es6.js
 test/integration.spec.js

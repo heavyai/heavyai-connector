@@ -96,6 +96,7 @@ module.exports = {
     jasmine: true
   },
   plugins: ["@babel", "prettier"],
+  // TODO: Fix these legacy violations and remove these temporary overrides.
   overrides: [
     {
       files: ["src/heavy-con-es6.js"],
