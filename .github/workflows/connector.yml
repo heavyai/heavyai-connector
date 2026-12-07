@@ -6,7 +6,6 @@ on:
   push:
     branches:
       - "**"
-  pull_request:
   workflow_dispatch:
     inputs:
       ref:
@@ -22,8 +21,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  connector:
-    name: connector
+  mapd-connector-pr:
+    name: mapd-connector-pr
     runs-on: linux-amd64-cpu16
     timeout-minutes: 60
     env:
