@@ -91,13 +91,14 @@ export default function processColumnarResults(
               break
             case "TIME":
             case "TIMESTAMP":
-            case "DATE":
+            case "DATE": {
               const timeInMs = timestampToMs(
                 data.columns[c].data.int_col[r],
                 fieldPrecision
               )
               row[fieldName].push(timeInMs)
               break
+            }
             default:
               throw new Error(`Unrecognized array field type: ${fieldType}`)
           }
@@ -124,13 +125,14 @@ export default function processColumnarResults(
             break
           case "TIME":
           case "TIMESTAMP":
-          case "DATE":
+          case "DATE": {
             const timeInMs = timestampToMs(
               data.columns[c].data.int_col[r],
               fieldPrecision
             )
             row[fieldName] = new Date(timeInMs)
             break
+          }
           case "POINT":
           case "LINESTRING":
           case "MULTILINESTRING":

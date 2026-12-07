@@ -53,7 +53,7 @@ function createClient(ServiceClient, connection) {
         const requestTransport = protocol.trans
         protocol.trans = responseTransport
         try {
-          callback()
+          return callback()
         } finally {
           protocol.trans = requestTransport
         }
@@ -97,7 +97,7 @@ const promisifyThriftCall = (client, methodName, args) =>
       }
     }
     try {
-      client[methodName].apply(client, [...args, done])
+      client[methodName](...args, done)
     } catch (error) {
       reject(error)
     }
@@ -123,19 +123,23 @@ function CustomXHRConnection(host, port, opts) {
 
 util.inherits(CustomXHRConnection, XHRConnection)
 
-CustomXHRConnection.prototype.getXmlHttpRequestObject = function () {
-  const obj = XHRConnection.prototype.getXmlHttpRequestObject.call(this)
-  obj.withCredentials = CustomXHRConnection.withCredentials
-  return obj
-}
+CustomXHRConnection.prototype.getXmlHttpRequestObject =
+  function getXmlHttpRequestObject() {
+    const obj = XHRConnection.prototype.getXmlHttpRequestObject.call(this)
+    obj.withCredentials = CustomXHRConnection.withCredentials
+    return obj
+  }
 
-CustomXHRConnection.prototype.setRecvBuffer = function (buf, perRequestCallback) {
+CustomXHRConnection.prototype.setRecvBuffer = function setRecvBuffer(
+  buf,
+  perRequestCallback
+) {
   this.recv_buf = buf
   this.recv_buf_sz = this.recv_buf.length
   this.wpos = this.recv_buf.length
   this.rpos = 0
 
-  let data
+  let data = null
   if (Object.prototype.toString.call(buf) === "[object ArrayBuffer]") {
     data = new Uint8Array(buf)
   }
@@ -162,7 +166,7 @@ CustomXHRConnection.prototype.setRecvBuffer = function (buf, perRequestCallback)
   })(thing)
 }
 
-CustomXHRConnection.prototype.flush = function () {
+CustomXHRConnection.prototype.flush = function flush() {
   if (this.url === undefined || this.url === "") {
     return this.send_buf
   }
@@ -170,7 +174,10 @@ CustomXHRConnection.prototype.flush = function () {
   // Snapshot this request's callback at dispatch so concurrent XHR completion
   // cannot use the wrong recv callback.
   let perRequestCallback = null
-  if (Array.isArray(this._responseCallbacks) && this._responseCallbacks.length) {
+  if (
+    Array.isArray(this._responseCallbacks) &&
+    this._responseCallbacks.length
+  ) {
     perRequestCallback = this._responseCallbacks.shift()
     // Keep the legacy single-slot callback aligned with the queue head.
     this._responseCallback = this._responseCallbacks[0] || null
@@ -221,13 +228,15 @@ CustomXHRConnection.prototype.flush = function () {
     xreq.setRequestHeader(headerKey, this.headers[headerKey])
   })
 
-  xreq.send(this.send_buf)
+  return xreq.send(this.send_buf)
 }
 
-CustomXHRConnection.prototype.__decodeCallback = function (transportWithData) {
+CustomXHRConnection.prototype.__decodeCallback = function decodeCallback(
+  transportWithData
+) {
   const proto = new this.protocol(transportWithData)
   try {
-    while (true) {
+    for (;;) {
       const header = proto.readMessageBegin()
       const dummySeqid = header.rseqid * -1
       let client = this.client
@@ -248,11 +257,7 @@ CustomXHRConnection.prototype.__decodeCallback = function (transportWithData) {
       }
 
       if (client[`recv_${header.fname}`]) {
-        try {
-          client[`recv_${header.fname}`](proto, header.mtype, dummySeqid)
-        } catch (error) {
-          throw error
-        }
+        client[`recv_${header.fname}`](proto, header.mtype, dummySeqid)
       } else {
         delete client._reqs[dummySeqid]
         const error = new Thrift.TApplicationException(
@@ -282,7 +287,7 @@ function CustomTJSONProtocol(...args) {
 
 util.inherits(CustomTJSONProtocol, TJSONProtocol)
 
-CustomTJSONProtocol.prototype.writeString = function (arg) {
+CustomTJSONProtocol.prototype.writeString = function writeString(arg) {
   if (!(arg instanceof Buffer)) {
     arg = String(arg)
   }
@@ -291,12 +296,12 @@ CustomTJSONProtocol.prototype.writeString = function (arg) {
 
 // Preserve browser connector compatibility for thrift I64 and binary reads.
 if (process.env.BROWSER) {
-  CustomTJSONProtocol.prototype.readI64 = function () {
+  CustomTJSONProtocol.prototype.readI64 = function readI64() {
     const n = TJSONProtocol.prototype.readI64.call(this)
     return n.toNumber(true)
   }
 
-  CustomTJSONProtocol.prototype.readBinary = function () {
+  CustomTJSONProtocol.prototype.readBinary = function readBinary() {
     return TJSONProtocol.prototype.readString.call(this)
   }
 }
@@ -308,7 +313,7 @@ function CustomBinaryProtocol(...args) {
 
 util.inherits(CustomBinaryProtocol, TBinaryProtocol)
 
-CustomBinaryProtocol.prototype.writeString = function (arg) {
+CustomBinaryProtocol.prototype.writeString = function writeString(arg) {
   if (!(arg instanceof Buffer)) {
     arg = String(arg)
   }
@@ -316,12 +321,12 @@ CustomBinaryProtocol.prototype.writeString = function (arg) {
 }
 
 if (process.env.BROWSER) {
-  CustomBinaryProtocol.prototype.readI64 = function () {
+  CustomBinaryProtocol.prototype.readI64 = function readI64() {
     const n = TBinaryProtocol.prototype.readI64.call(this)
     return n.toNumber(true)
   }
 
-  CustomBinaryProtocol.prototype.readBinary = function () {
+  CustomBinaryProtocol.prototype.readBinary = function readBinary() {
     return TBinaryProtocol.prototype.readBinary.call(this).toString("base64")
   }
 }
@@ -470,84 +475,87 @@ export class DbCon {
 
   // ** Method wrappers **
 
-  handleErrors = (method) => (...args) =>
-    method.apply(this, args).catch((error) => {
-      this.events.emit(this.EVENT_NAMES.ERROR, error)
-      throw error
-    })
+  handleErrors =
+    (method) =>
+    (...args) =>
+      method.apply(this, args).catch((error) => {
+        this.events.emit(this.EVENT_NAMES.ERROR, error)
+        throw error
+      })
 
   // for backward compatibility
-  callbackify = (method, arity) => (...args) => {
-    let callback = null
-    if (
-      args.length >= arity &&
-      typeof args[args.length - 1] === "function"
-    ) {
-      callback = args.pop()
-    }
+  callbackify =
+    (method, arity) =>
+    (...args) => {
+      let callback = null
+      if (args.length >= arity && typeof args[args.length - 1] === "function") {
+        callback = args.pop()
+      }
 
-    const promise = this[method].apply(this, args)
-    if (callback) {
-      promise.then((res) => callback(null, res)).catch((err) => callback(err))
+      const promise = this[method].apply(this, args)
+      if (callback) {
+        promise.then((res) => callback(null, res)).catch((err) => callback(err))
+      }
+      return promise
     }
-    return promise
-  }
 
   overSingleClient = "SINGLE_CLIENT"
   overAllClients = "ALL_CLIENTS"
 
   // Wrap a Thrift method to perform session check and mapping over
   // all clients (for mutating methods)
-  wrapThrift = (methodName, overClients, processArgs) => (...args) => {
-    if (this._sessionId) {
-      const processedArgs = processArgs(args)
-      if (process.env.BROWSER) {
-        this.events.emit(this.EVENT_NAMES.METHOD_CALLED, methodName)
-      }
+  wrapThrift =
+    (methodName, overClients, processArgs) =>
+    (...args) => {
+      if (this._sessionId) {
+        const processedArgs = processArgs(args)
+        if (process.env.BROWSER) {
+          this.events.emit(this.EVENT_NAMES.METHOD_CALLED, methodName)
+        }
 
-      const callClient = (client, index) =>
-        new Promise((resolve, reject) => {
-          const requestId = pushid()
-          this.addPendingRequest(index, requestId, { resolve, reject })
-          const done = (result) => {
-            delete this._pendingRequests[index][requestId]
-            if (
-              result instanceof Error ||
-              result?.name?.includes("Exception") ||
-              result?.error_msg
-            ) {
-              reject(result)
-            } else {
-              resolve(result)
+        const callClient = (client, index) =>
+          new Promise((resolve, reject) => {
+            const requestId = pushid()
+            this.addPendingRequest(index, requestId, { resolve, reject })
+            const done = (result) => {
+              delete this._pendingRequests[index][requestId]
+              if (
+                result instanceof Error ||
+                result?.name?.includes("Exception") ||
+                result?.error_msg
+              ) {
+                reject(result)
+              } else {
+                resolve(result)
+              }
             }
-          }
 
-          try {
-            client[methodName].apply(
-              client,
-              [this._sessionId[index]].concat(processedArgs, done)
-            )
-          } catch (error) {
-            delete this._pendingRequests[index][requestId]
-            reject(error)
-          }
-        })
+            try {
+              client[methodName].apply(
+                client,
+                [this._sessionId[index]].concat(processedArgs, done)
+              )
+            } catch (error) {
+              delete this._pendingRequests[index][requestId]
+              reject(error)
+            }
+          })
 
-      if (overClients === this.overSingleClient) {
-        return callClient(this._client[0], 0)
+        if (overClients === this.overSingleClient) {
+          return callClient(this._client[0], 0)
+        } else {
+          return Promise.all(
+            this._client.map((client, index) => callClient(client, index))
+          )
+        }
       } else {
-        return Promise.all(
-          this._client.map((client, index) => callClient(client, index))
+        return Promise.reject(
+          new Error(
+            "You are not connected to a server. Try running the connect method first."
+          )
         )
       }
-    } else {
-      return Promise.reject(
-        new Error(
-          "You are not connected to a server. Try running the connect method first."
-        )
-      )
     }
-  }
 
   xhrWithCredentials(enabled) {
     CustomXHRConnection.withCredentials = Boolean(enabled)
