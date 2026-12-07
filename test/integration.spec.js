@@ -43,7 +43,8 @@ describe(isNodeRuntime ? "node" : "browser", () => {
     data: [
       {
         name: "points",
-        sql: "SELECT conv_4326_900913_x(dest_lon) as x,conv_4326_900913_y(dest_lat) as y,flights_donotmodify.rowid FROM flights_donotmodify WHERE (dest_lon >= -129.54651698345356 AND dest_lon <= -69.63578696483647) AND (dest_lat >= -4.65308173226758 AND dest_lat <= 62.077009825854276) AND MOD(flights_donotmodify.rowid * 265445761, 4294967296) < 70879699 LIMIT 2000000"
+        sql:
+          "SELECT conv_4326_900913_x(dest_lon) as x,conv_4326_900913_y(dest_lat) as y,flights_donotmodify.rowid FROM flights_donotmodify WHERE (dest_lon >= -129.54651698345356 AND dest_lon <= -69.63578696483647) AND (dest_lat >= -4.65308173226758 AND dest_lat <= 62.077009825854276) AND MOD(flights_donotmodify.rowid * 265445761, 4294967296) < 70879699 LIMIT 2000000"
       }
     ],
     scales: [
@@ -518,8 +519,7 @@ describe(isNodeRuntime ? "node" : "browser", () => {
   })
 
   it(".query", (done) => {
-    const sql =
-      "SELECT count(*) AS n FROM flights_donotmodify WHERE weatherdelay > 500"
+    const sql = "SELECT count(*) AS n FROM flights_donotmodify WHERE weatherdelay > 500"
     session.query(sql, options, (error, data) => {
       expect(error).not.be.an("error")
       expect(Number(data[0].n)).to.equal(156)
@@ -542,21 +542,21 @@ describe(isNodeRuntime ? "node" : "browser", () => {
   it(".getResultRowForPixel", (done) => {
     const pixel = { x: 70, y: 275 }
     const tableColNamesMap = { points: ["dest_lon"] } // {vegaDataLayerName: [columnFromDataLayerTable]}
-    session.renderVega(widgetId, vega, options, (renderVegaError) => {
-      expect(renderVegaError).to.not.be.an("error")
-      session.getResultRowForPixel(
-        widgetId,
-        pixel,
-        tableColNamesMap,
-        2,
-        (pixelError, data) => {
-          expect(pixelError).to.not.be.an("error")
-          const lon = data[0].row_set[0].dest_lon
-          expect(lon).to.be.eq(-119.05677032470703)
-          done()
-        }
-      )
-    })
+      session.renderVega(widgetId, vega, options, (renderVegaError) => {
+        expect(renderVegaError).to.not.be.an("error")
+        session.getResultRowForPixel(
+          widgetId,
+          pixel,
+          tableColNamesMap,
+          2,
+          (pixelError, data) => {
+            expect(pixelError).to.not.be.an("error")
+            const lon = data[0].row_set[0].dest_lon
+            expect(lon).to.be.eq(-119.05677032470703)
+            done()
+          }
+        )
+      })
   })
 
   it(".disconnect", (done) => {

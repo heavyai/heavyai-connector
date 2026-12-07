@@ -1,1 +1,3 @@
 dist/
+src/heavy-con-es6.js
+test/integration.spec.js

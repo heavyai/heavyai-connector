@@ -20,7 +20,7 @@ import processRowResults from "./process-row-results"
  * @return {Object} result if image, otherwise formatted results.
  */
 export default function processQueryResults(logging, updateQueryTimes) {
-  return function processResults(options, _datumEnum, result) {
+  return function (options, _datumEnum, result) {
     let isImage = false
     let eliminateNullRows = false
     let query = null

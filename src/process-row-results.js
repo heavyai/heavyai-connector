@@ -82,14 +82,13 @@ export default function processRowResults(data, eliminateNullRows, datumEnum) {
               break
             case "TIME":
             case "TIMESTAMP":
-            case "DATE": {
+            case "DATE":
               const timeInMs = timestampToMs(
                 elemDatum.val.int_val,
                 fieldPrecision
               )
               row[fieldName].push(timeInMs)
               break
-            }
             default:
               throw new Error(`Unrecognized array field type: ${fieldType}`)
           }
@@ -120,14 +119,13 @@ export default function processRowResults(data, eliminateNullRows, datumEnum) {
             break
           case "TIME":
           case "TIMESTAMP":
-          case "DATE": {
+          case "DATE":
             const timeInMs = timestampToMs(
               scalarDatum.val.int_val,
               fieldPrecision
             )
             row[fieldName] = new Date(timeInMs)
             break
-          }
           case "POINT":
           case "LINESTRING":
           case "MULTILINESTRING":
