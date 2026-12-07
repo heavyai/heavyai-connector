@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - "**"
+  pull_request:
   workflow_dispatch:
     inputs:
       ref:
@@ -43,7 +44,7 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Upgrade npm
-        run: npm install --global npm@^11.6.1
+        run: npm install --global npm@11.6.1
 
       - name: Install dependencies
         env:
@@ -53,6 +54,15 @@ jobs:
           GIT_CONFIG_KEY_1: url.https://github.com/.insteadOf
           GIT_CONFIG_VALUE_1: "ssh://git@github.com/"
         run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint:check
+
+      - name: Unit tests
+        run: npm run test:unit
 
       - name: Build
         run: npm run build

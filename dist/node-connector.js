@@ -44484,9 +44484,11 @@ function processColumnarResults(data, eliminateNullRows, dataEnum) {
             case "TIME":
             case "TIMESTAMP":
             case "DATE":
-              var timeInMs = timestampToMs(data.columns[_c].data.int_col[r], fieldPrecision);
-              row[fieldName].push(timeInMs);
-              break;
+              {
+                var timeInMs = timestampToMs(data.columns[_c].data.int_col[r], fieldPrecision);
+                row[fieldName].push(timeInMs);
+                break;
+              }
             default:
               throw new Error("Unrecognized array field type: ".concat(fieldType));
           }
@@ -44514,9 +44516,11 @@ function processColumnarResults(data, eliminateNullRows, dataEnum) {
           case "TIME":
           case "TIMESTAMP":
           case "DATE":
-            var _timeInMs = timestampToMs(data.columns[_c].data.int_col[r], fieldPrecision);
-            row[fieldName] = new Date(_timeInMs);
-            break;
+            {
+              var _timeInMs = timestampToMs(data.columns[_c].data.int_col[r], fieldPrecision);
+              row[fieldName] = new Date(_timeInMs);
+              break;
+            }
           case "POINT":
           case "LINESTRING":
           case "MULTILINESTRING":
@@ -44620,9 +44624,11 @@ function processRowResults(data, eliminateNullRows, datumEnum) {
             case "TIME":
             case "TIMESTAMP":
             case "DATE":
-              var timeInMs = timestampToMs(elemDatum.val.int_val, fieldPrecision);
-              row[fieldName].push(timeInMs);
-              break;
+              {
+                var timeInMs = timestampToMs(elemDatum.val.int_val, fieldPrecision);
+                row[fieldName].push(timeInMs);
+                break;
+              }
             default:
               throw new Error("Unrecognized array field type: ".concat(fieldType));
           }
@@ -44654,9 +44660,11 @@ function processRowResults(data, eliminateNullRows, datumEnum) {
           case "TIME":
           case "TIMESTAMP":
           case "DATE":
-            var _timeInMs = timestampToMs(scalarDatum.val.int_val, fieldPrecision);
-            row[fieldName] = new Date(_timeInMs);
-            break;
+            {
+              var _timeInMs = timestampToMs(scalarDatum.val.int_val, fieldPrecision);
+              row[fieldName] = new Date(_timeInMs);
+              break;
+            }
           case "POINT":
           case "LINESTRING":
           case "MULTILINESTRING":
@@ -44696,7 +44704,7 @@ function processRowResults(data, eliminateNullRows, datumEnum) {
  * @return {Object} result if image, otherwise formatted results.
  */
 function processQueryResults(logging, updateQueryTimes) {
-  return function (options, _datumEnum, result) {
+  return function processResults(options, _datumEnum, result) {
     var isImage = false;
     var eliminateNullRows = false;
     var query = null;
@@ -44803,7 +44811,7 @@ function createClient(ServiceClient, connection) {
         var requestTransport = protocol.trans;
         protocol.trans = responseTransport;
         try {
-          callback();
+          return callback();
         } finally {
           protocol.trans = requestTransport;
         }
@@ -44843,7 +44851,7 @@ var promisifyThriftCall = function promisifyThriftCall(client, methodName, args)
       }
     };
     try {
-      client[methodName].apply(client, [].concat(_toConsumableArray(args), [done]));
+      client[methodName].apply(client, _toConsumableArray(args).concat([done]));
     } catch (error) {
       reject(error);
     }
@@ -44864,18 +44872,18 @@ function CustomXHRConnection(host, port, opts) {
   thrift/* XHRConnection */.$9.call(this, host, port, opts);
 }
 external_util_default().inherits(CustomXHRConnection, thrift/* XHRConnection */.$9);
-CustomXHRConnection.prototype.getXmlHttpRequestObject = function () {
+CustomXHRConnection.prototype.getXmlHttpRequestObject = function getXmlHttpRequestObject() {
   var obj = thrift/* XHRConnection */.$9.prototype.getXmlHttpRequestObject.call(this);
   obj.withCredentials = CustomXHRConnection.withCredentials;
   return obj;
 };
-CustomXHRConnection.prototype.setRecvBuffer = function (buf, perRequestCallback) {
+CustomXHRConnection.prototype.setRecvBuffer = function setRecvBuffer(buf, perRequestCallback) {
   var _this = this;
   this.recv_buf = buf;
   this.recv_buf_sz = this.recv_buf.length;
   this.wpos = this.recv_buf.length;
   this.rpos = 0;
-  var data;
+  var data = null;
   if (Object.prototype.toString.call(buf) === "[object ArrayBuffer]") {
     data = new Uint8Array(buf);
   }
@@ -44900,7 +44908,7 @@ CustomXHRConnection.prototype.setRecvBuffer = function (buf, perRequestCallback)
     _this.__decodeCallback(transportWithData);
   })(thing);
 };
-CustomXHRConnection.prototype.flush = function () {
+CustomXHRConnection.prototype.flush = function flush() {
   var _this2 = this;
   if (this.url === undefined || this.url === "") {
     return this.send_buf;
@@ -44950,9 +44958,9 @@ CustomXHRConnection.prototype.flush = function () {
   Object.keys(this.headers).forEach(function (headerKey) {
     xreq.setRequestHeader(headerKey, _this2.headers[headerKey]);
   });
-  xreq.send(this.send_buf);
+  return xreq.send(this.send_buf);
 };
-CustomXHRConnection.prototype.__decodeCallback = function (transportWithData) {
+CustomXHRConnection.prototype.__decodeCallback = function decodeCallback(transportWithData) {
   var _this3 = this;
   var proto = new this.protocol(transportWithData);
   try {
@@ -44974,18 +44982,14 @@ CustomXHRConnection.prototype.__decodeCallback = function (transportWithData) {
         }
       };
       if (client["recv_".concat(header.fname)]) {
-        try {
-          client["recv_".concat(header.fname)](proto, header.mtype, dummySeqid);
-        } catch (error) {
-          throw error;
-        }
+        client["recv_".concat(header.fname)](proto, header.mtype, dummySeqid);
       } else {
         delete client._reqs[dummySeqid];
         var error = new thrift.Thrift.TApplicationException(thrift.Thrift.TApplicationExceptionType.WRONG_METHOD_NAME, "Received a response to an unknown RPC function");
         _this3.emit("error", error);
       }
     };
-    while (true) {
+    for (;;) {
       _loop();
     }
   } catch (error) {
@@ -45006,7 +45010,7 @@ function CustomTJSONProtocol() {
   thrift.TJSONProtocol.apply(this, args);
 }
 external_util_default().inherits(CustomTJSONProtocol, thrift.TJSONProtocol);
-CustomTJSONProtocol.prototype.writeString = function (arg) {
+CustomTJSONProtocol.prototype.writeString = function writeString(arg) {
   if (!(arg instanceof Buffer)) {
     arg = String(arg);
   }
@@ -45015,11 +45019,11 @@ CustomTJSONProtocol.prototype.writeString = function (arg) {
 
 // Preserve browser connector compatibility for thrift I64 and binary reads.
 if (process.env.BROWSER) {
-  CustomTJSONProtocol.prototype.readI64 = function () {
+  CustomTJSONProtocol.prototype.readI64 = function readI64() {
     var n = thrift.TJSONProtocol.prototype.readI64.call(this);
     return n.toNumber(true);
   };
-  CustomTJSONProtocol.prototype.readBinary = function () {
+  CustomTJSONProtocol.prototype.readBinary = function readBinary() {
     return thrift.TJSONProtocol.prototype.readString.call(this);
   };
 }
@@ -45032,18 +45036,18 @@ function CustomBinaryProtocol() {
   thrift.TBinaryProtocol.apply(this, args);
 }
 external_util_default().inherits(CustomBinaryProtocol, thrift.TBinaryProtocol);
-CustomBinaryProtocol.prototype.writeString = function (arg) {
+CustomBinaryProtocol.prototype.writeString = function writeString(arg) {
   if (!(arg instanceof Buffer)) {
     arg = String(arg);
   }
   return thrift.TBinaryProtocol.prototype.writeString.call(this, arg);
 };
 if (process.env.BROWSER) {
-  CustomBinaryProtocol.prototype.readI64 = function () {
+  CustomBinaryProtocol.prototype.readI64 = function readI64() {
     var n = thrift.TBinaryProtocol.prototype.readI64.call(this);
     return n.toNumber(true);
   };
-  CustomBinaryProtocol.prototype.readBinary = function () {
+  CustomBinaryProtocol.prototype.readBinary = function readBinary() {
     return thrift.TBinaryProtocol.prototype.readBinary.call(this).toString("base64");
   };
 }
