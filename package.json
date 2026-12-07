@@ -16,7 +16,9 @@
     "lint": "eslint --fix src/",
     "test": "npm run lint; nyc npm run test:unit -- && npm run test:integration",
     "test:integration": "mocha -t 5000 test/integration.spec.js && karma start test/karma.conf.js",
-    "test:unit": "mocha ./test/*.unit.spec.js --require ./test/config.js --require ./test/setup.js"
+    "test:unit": "mocha ./test/*.unit.spec.js --require ./test/config.js --require ./test/setup.js",
+    "thrift:check": "bash scripts/update-thrift.sh --check",
+    "thrift:update": "bash scripts/update-thrift.sh"
   },
   "main": "dist/node-connector.js",
   "browser": "dist/browser-connector.js",
