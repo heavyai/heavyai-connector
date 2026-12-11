@@ -6,6 +6,7 @@ name: connector
 # Builds the connector bundles without requiring a HeavyDB instance.
 
 on:
+  # The self-hosted runner rejects pull_request events, including fork PRs.
   push:
     branches:
       - "**"
@@ -20,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: connector-${{ github.ref }}
+  group: connector-${{ github.event_name }}-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -33,7 +34,7 @@ jobs:
       PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
@@ -59,22 +60,13 @@ jobs:
             --from-ref origin/master --to-ref HEAD
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Upgrade npm
-        run: npm install --global npm@11.6.1
-
       - name: Install dependencies
-        env:
-          GIT_CONFIG_COUNT: "2"
-          GIT_CONFIG_KEY_0: url.https://github.com/.insteadOf
-          GIT_CONFIG_VALUE_0: "git@github.com:"
-          GIT_CONFIG_KEY_1: url.https://github.com/.insteadOf
-          GIT_CONFIG_VALUE_1: "ssh://git@github.com/"
         run: npm ci
 
       - name: Check formatting
@@ -88,3 +80,6 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Check committed bundles are up to date
+        run: git diff --exit-code -- dist/

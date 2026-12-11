@@ -1,4 +1,4 @@
-# Generated bundles are formatted by the build.
+# Keep generated bundles out of direct Prettier runs (e.g. prettier --write .).
 dist/
 
 # TODO: Format these legacy files and remove these temporary exceptions.
