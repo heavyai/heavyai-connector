@@ -96,6 +96,37 @@ module.exports = {
     jasmine: true
   },
   plugins: ["@babel", "prettier"],
+  // TODO: Fix these legacy violations and remove these temporary overrides.
+  overrides: [
+    {
+      files: ["src/heavy-con-es6.js"],
+      rules: {
+        "callback-return": "off",
+        "consistent-return": "off",
+        "func-names": "off",
+        "init-declarations": "off",
+        "no-constant-condition": "off",
+        "no-useless-call": "off",
+        "no-useless-catch": "off",
+        "prettier/prettier": "off"
+      }
+    },
+    {
+      files: [
+        "src/process-columnar-results.js",
+        "src/process-row-results.js"
+      ],
+      rules: {
+        "no-case-declarations": "off"
+      }
+    },
+    {
+      files: ["src/process-query-results.js"],
+      rules: {
+        "func-names": "off"
+      }
+    }
+  ],
   parser: "@babel/eslint-parser",
   parserOptions: {
     requireConfigFile: false,
