@@ -1,5 +1,5 @@
 # https://hub.docker.com/repository/docker/heavyai/node-chrome
-FROM node:12.16.1-slim
+FROM node:26.15.0-slim
 
 # Install git
 RUN apt-get update \
